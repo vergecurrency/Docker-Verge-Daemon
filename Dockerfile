@@ -78,3 +78,6 @@ ENV HOME /coin/home
 
 # Expose Verge P2P and RPC ports
 EXPOSE 21102 20102
+
+# run daemon
+CMD ["/coin/vergedaemon/verged", "-printtoconsole"]
