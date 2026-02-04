@@ -40,7 +40,8 @@ Here's a sample VERGE.conf:<br>
 ```
 rpcuser=username123
 rpcpassword=rpcpassword123
-daemon=1
+# Be sure to NOT set daemon=1, if so, then the container will stop, then re-start, and repeat.
+daemon=0
 txindex=1
 ```
 <br>
