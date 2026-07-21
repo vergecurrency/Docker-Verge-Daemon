@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/opt/verge/depends/sources,sharing=locked \
     make -C depends -j"$(nproc)" NO_QT=1
 
 RUN set -eux; \
-    host="$(gcc -dumpmachine)"; \
+    host="$(depends/config.guess)"; \
     CONFIG_SITE="${PWD}/depends/${host}/share/config.site" ./autogen.sh; \
     CONFIG_SITE="${PWD}/depends/${host}/share/config.site" ./configure \
         --disable-bench \
