@@ -51,8 +51,8 @@ jobs:
       - name: Test headless binaries
         run: |
           docker run --rm local/verge:${VERGE_VERSION} verged --version
-          docker run --rm local/verge:${VERGE_VERSION} verge-cli --version
-          docker run --rm local/verge:${VERGE_VERSION} verge-tx --version
+          docker run --rm local/verge:${VERGE_VERSION} verge-cli -version
+          docker run --rm local/verge:${VERGE_VERSION} verge-tx -help
 
       - name: Test runtime libraries
         run: |

@@ -155,7 +155,7 @@ verge-cli getblockchaininfo
 `verge-tx` creates and inspects raw transactions. It does not need the daemon to be running for operations that only use arguments supplied on the command line:
 
 ```sh
-docker run --rm vergecurrency/verge:26.7 verge-tx --help
+docker run --rm vergecurrency/verge:26.7 verge-tx -help
 docker run --rm vergecurrency/verge:26.7 verge-tx -create
 docker run --rm vergecurrency/verge:26.7 verge-tx '<raw-transaction-hex>' -json
 docker run --rm vergecurrency/verge:26.7 verge-tx '<raw-transaction-hex>' -txid
