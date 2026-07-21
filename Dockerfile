@@ -23,6 +23,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         cmake \
         curl \
         git \
+        gperf \
         libtool \
         patch \
         pkg-config \
