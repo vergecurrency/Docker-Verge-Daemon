@@ -54,6 +54,19 @@ jobs:
           docker run --rm local/verge:${VERGE_VERSION} verge-cli --version
           docker run --rm local/verge:${VERGE_VERSION} verge-tx --version
 
+      - name: Test runtime libraries
+        run: |
+          docker run --rm --entrypoint sh local/verge:${VERGE_VERSION} -c '
+            set -eu
+            for binary in verged verge-cli verge-tx; do
+              ldd "$(command -v "$binary")"
+              if ldd "$(command -v "$binary")" | grep -q "not found"; then
+                echo "Unresolved shared library in $binary" >&2
+                exit 1
+              fi
+            done
+          '
+
       - name: Inspect runtime image
         run: |
           docker image inspect local/verge:${VERGE_VERSION}

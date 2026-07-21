@@ -46,8 +46,19 @@ RUN set -eux; \
         --with-gui=no; \
     make -j"$(nproc)"; \
     strip src/.libs/verged src/.libs/verge-cli src/.libs/verge-tx; \
-    mkdir -p /opt/verge-bin; \
-    cp src/.libs/verged src/.libs/verge-cli src/.libs/verge-tx /opt/verge-bin/
+    mkdir -p /opt/verge-bin /opt/verge-libs; \
+    cp src/.libs/verged src/.libs/verge-cli src/.libs/verge-tx /opt/verge-bin/; \
+    cp -a src/univalue/.libs/libunivalue.so* /opt/verge-libs/; \
+    find "depends/${host}/lib" -maxdepth 1 \
+        \( -type f -o -type l \) -name '*.so*' \
+        -exec cp -a '{}' /opt/verge-libs/ \;; \
+    for binary in /opt/verge-bin/*; do \
+        LD_LIBRARY_PATH=/opt/verge-libs ldd "${binary}"; \
+        if LD_LIBRARY_PATH=/opt/verge-libs ldd "${binary}" | grep -q 'not found'; then \
+            echo "Unresolved shared library in ${binary}" >&2; \
+            exit 1; \
+        fi; \
+    done
 
 FROM ubuntu:${UBUNTU_VERSION} AS runtime
 
@@ -75,6 +86,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     install -d -o "${VERGE_UID}" -g "${VERGE_GID}" /coin/home
 
 COPY --from=builder /opt/verge-bin/ /usr/local/bin/
+COPY --from=builder /opt/verge-libs/ /usr/local/lib/
+
+RUN ldconfig
 
 ENV HOME=/coin/home
 WORKDIR /coin/home
