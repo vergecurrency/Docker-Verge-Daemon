@@ -63,8 +63,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates && \
-    groupadd --gid "${VERGE_GID}" verge && \
-    useradd --uid "${VERGE_UID}" --gid verge --home-dir /coin/home --create-home verge
+    if ! getent group "${VERGE_GID}" >/dev/null; then \
+        groupadd --gid "${VERGE_GID}" verge; \
+    fi && \
+    if ! getent passwd "${VERGE_UID}" >/dev/null; then \
+        useradd --uid "${VERGE_UID}" --gid "${VERGE_GID}" \
+            --home-dir /coin/home --no-create-home verge; \
+    fi && \
+    install -d -o "${VERGE_UID}" -g "${VERGE_GID}" /coin/home
 
 COPY --from=builder /opt/verge-bin/ /usr/local/bin/
 
@@ -74,7 +80,7 @@ WORKDIR /coin/home
 VOLUME ["/coin/home"]
 EXPOSE 21102 20102
 
-USER verge
+USER ${VERGE_UID}:${VERGE_GID}
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
     CMD ["verge-cli", "-datadir=/coin/home", "getblockchaininfo"]
