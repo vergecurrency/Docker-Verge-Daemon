@@ -27,7 +27,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         libtool \
         patch \
         pkg-config \
-        python3 && \
+        python3 \
+        zlib1g-dev && \
     git clone --branch "${VERGE_VERSION}" --depth 1 \
         https://github.com/vergecurrency/verge.git .
 
@@ -63,7 +64,7 @@ LABEL org.opencontainers.image.title="Verge Core headless" \
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates && \
+    apt-get install -y --no-install-recommends ca-certificates zlib1g && \
     if ! getent group "${VERGE_GID}" >/dev/null; then \
         groupadd --gid "${VERGE_GID}" verge; \
     fi && \
