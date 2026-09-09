@@ -4,7 +4,7 @@
 
 # Docker Verge Daemon
 
-This image builds the headless Verge Core v26.7 applications on Ubuntu 24.04:
+This image builds the headless Verge Core v26.8 applications on Ubuntu 24.04:
 
 - `verged`
 - `verge-cli`
@@ -17,13 +17,13 @@ The image uses a multi-stage build, so compilers, source code, and build depende
 ```sh
 git clone https://github.com/vergecurrency/Docker-Verge-Daemon.git
 cd Docker-Verge-Daemon
-docker build -t vergecurrency/verge:26.7 .
+docker build -t vergecurrency/verge:26.8 .
 ```
 
 To build another Verge release:
 
 ```sh
-docker build --build-arg VERGE_VERSION=v26.7 -t vergecurrency/verge:26.7 .
+docker build --build-arg VERGE_VERSION=v26.8 -t vergecurrency/verge:26.8 .
 ```
 
 ## Quick start
@@ -51,7 +51,7 @@ docker run -d \
   -p 21102:21102 \
   -p 20102:20102 \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:26.7
+  vergecurrency/verge:26.8
 ```
 
 Follow startup and synchronization progress:
@@ -94,7 +94,7 @@ docker run --rm -it \
   -p 21102:21102 \
   -p 20102:20102 \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:26.7
+  vergecurrency/verge:26.8
 ```
 
 Extra arguments placed after the image name replace the default command. Include the standard daemon arguments when doing this:
@@ -102,7 +102,7 @@ Extra arguments placed after the image name replace the default command. Include
 ```sh
 docker run --rm -it \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:26.7 \
+  vergecurrency/verge:26.8 \
   verged -datadir=/coin/home -printtoconsole -debug=net
 ```
 
@@ -155,10 +155,10 @@ verge-cli getblockchaininfo
 `verge-tx` creates and inspects raw transactions. It does not need the daemon to be running for operations that only use arguments supplied on the command line:
 
 ```sh
-docker run --rm vergecurrency/verge:26.7 verge-tx -help
-docker run --rm vergecurrency/verge:26.7 verge-tx -create
-docker run --rm vergecurrency/verge:26.7 verge-tx '<raw-transaction-hex>' -json
-docker run --rm vergecurrency/verge:26.7 verge-tx '<raw-transaction-hex>' -txid
+docker run --rm vergecurrency/verge:26.8 verge-tx -help
+docker run --rm vergecurrency/verge:26.8 verge-tx -create
+docker run --rm vergecurrency/verge:26.8 verge-tx '<raw-transaction-hex>' -json
+docker run --rm vergecurrency/verge:26.8 verge-tx '<raw-transaction-hex>' -txid
 ```
 
 ## Configuration and persistent data
@@ -171,7 +171,7 @@ The container runs as UID/GID `1000` by default, so a bind-mounted data director
 docker build \
   --build-arg VERGE_UID="$(id -u)" \
   --build-arg VERGE_GID="$(id -g)" \
-  -t vergecurrency/verge:26.7 .
+  -t vergecurrency/verge:26.8 .
 ```
 
 The default command already enables console logging and uses `/coin/home` as the data directory. Do not set `daemon=1` in `VERGE.conf`; the container itself provides process supervision.
