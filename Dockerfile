@@ -4,7 +4,7 @@ ARG UBUNTU_VERSION=24.04
 
 FROM ubuntu:${UBUNTU_VERSION} AS builder
 
-ARG VERGE_VERSION=v26.10.2
+ARG VERGE_VERSION=v27.1.0
 ARG DEBIAN_FRONTEND=noninteractive
 
 WORKDIR /opt/verge
@@ -15,6 +15,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
+        autoconf \
         automake \
         binutils \
         bsdmainutils \
@@ -63,7 +64,7 @@ RUN set -eux; \
 FROM ubuntu:${UBUNTU_VERSION} AS runtime
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG VERGE_VERSION=v26.10.2
+ARG VERGE_VERSION=v27.1.0
 ARG VERGE_UID=1000
 ARG VERGE_GID=1000
 

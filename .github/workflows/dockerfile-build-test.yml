@@ -15,7 +15,7 @@ permissions:
 
 env:
   IMAGE_NAME: vergecurrency/verge
-  VERGE_VERSION: v26.10.2
+  VERGE_VERSION: v27.1.0
 
 jobs:
   docker:
@@ -72,6 +72,12 @@ jobs:
           docker image inspect local/verge:${VERGE_VERSION}
           docker run --rm --entrypoint sh local/verge:${VERGE_VERSION} -c \
             'test "$(id -u)" != 0 && command -v verged && command -v verge-cli && command -v verge-tx'
+
+      - name: Test daemon RPC and post-quantum support
+        timeout-minutes: 3
+        run: |
+          docker run --rm -i --network none --entrypoint sh \
+            local/verge:${VERGE_VERSION} -es < tests/headless-smoke.sh
 
       - name: Push versioned and latest images
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
