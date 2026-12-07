@@ -1,83 +1,105 @@
-# Dockerfile for Verge Daemon
-# https://vergecurrency.com/
-# https://github.com/vergecurrency/verge
+# syntax=docker/dockerfile:1.7
 
-FROM ubuntu:22.04
+ARG UBUNTU_VERSION=24.04
 
-ENV DEBIAN_FRONTEND=noninteractive
+FROM ubuntu:${UBUNTU_VERSION} AS builder
 
-# Set base working directory
-WORKDIR /coin
+ARG VERGE_VERSION=v27.1.0
+ARG DEBIAN_FRONTEND=noninteractive
 
-# Install dependencies
-RUN apt-get update && \
-    apt-get install -y software-properties-common && \
+WORKDIR /opt/verge
+
+# The headless build uses Verge's depends system, matching the Ubuntu 24.04
+# upstream workflow while omitting the large Qt dependency tree.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && \
-    apt-get install -y \
-    build-essential \
-    git \
-    libboost-all-dev \
-    libtool \
-    autotools-dev \
-    automake \
-    pkg-config \
-    libssl-dev \
-    libevent-dev \
-    bsdmainutils \
-    libminiupnpc-dev \
-    libqt5gui5 \
-    libqt5core5a \
-    libqt5dbus5 \
-    qttools5-dev \
-    qttools5-dev-tools \
-    libprotobuf-dev \
-    protobuf-compiler \
-    zlib1g-dev \
-    libseccomp-dev \
-    libcap-dev \
-    libncap-dev \
-    libqrencode-dev \
-    curl \
-	patch \
-	ca-certificates \
-	wget
+    apt-get install -y --no-install-recommends \
+        autoconf \
+        automake \
+        binutils \
+        bsdmainutils \
+        build-essential \
+        ca-certificates \
+        cmake \
+        curl \
+        git \
+        gperf \
+        libtool \
+        patch \
+        pkg-config \
+        python3 \
+        zlib1g-dev && \
+    git clone --branch "${VERGE_VERSION}" --depth 1 \
+        https://github.com/vergecurrency/verge.git .
 
-# Clone Verge source
-RUN git clone https://github.com/vergecurrency/verge.git /coin/verge
+RUN --mount=type=cache,target=/opt/verge/depends/sources,sharing=locked \
+    make -C depends -j"$(nproc)" NO_QT=1
 
-# Build Berkeley DB 4.8 (ignore known patch warnings)
-WORKDIR /coin/verge/contrib
-RUN ./install_db4.sh .. || true
+RUN set -eux; \
+    host="$(depends/config.guess)"; \
+    CONFIG_SITE="${PWD}/depends/${host}/share/config.site" ./autogen.sh; \
+    CONFIG_SITE="${PWD}/depends/${host}/share/config.site" ./configure \
+        --disable-bench \
+        --disable-dependency-tracking \
+        --disable-tests \
+        --disable-werror \
+        --with-gui=no; \
+    make -j"$(nproc)"; \
+    strip src/.libs/verged src/.libs/verge-cli src/.libs/verge-tx; \
+    mkdir -p /opt/verge-bin /opt/verge-libs; \
+    cp src/.libs/verged src/.libs/verge-cli src/.libs/verge-tx /opt/verge-bin/; \
+    cp -a src/univalue/.libs/libunivalue.so* /opt/verge-libs/; \
+    find "depends/${host}/lib" -maxdepth 1 \
+        \( -type f -o -type l \) -name '*.so*' \
+        -exec cp -a '{}' /opt/verge-libs/ \;; \
+    for binary in /opt/verge-bin/*; do \
+        LD_LIBRARY_PATH=/opt/verge-libs ldd "${binary}"; \
+        if LD_LIBRARY_PATH=/opt/verge-libs ldd "${binary}" | grep -q 'not found'; then \
+            echo "Unresolved shared library in ${binary}" >&2; \
+            exit 1; \
+        fi; \
+    done
 
-# Verify DB4 build artifacts exist
-RUN test -f /coin/verge/db4/lib/libdb_cxx-4.8.a
+FROM ubuntu:${UBUNTU_VERSION} AS runtime
 
-# list files
-WORKDIR /coin/verge/contrib
-RUN ls
+ARG DEBIAN_FRONTEND=noninteractive
+ARG VERGE_VERSION=v27.1.0
+ARG VERGE_UID=1000
+ARG VERGE_GID=1000
 
-# Configure and build Verge
-WORKDIR /coin/verge
-RUN ./autogen.sh && \
-    ./configure LDFLAGS="-L/coin/verge/db4/lib/" CPPFLAGS="-I/coin/verge/db4/include/" --disable-bench --disable-tests --disable-dependency-tracking --disable-werror --with-gui=no && \
-    make -j$(nproc)
-	
+LABEL org.opencontainers.image.title="Verge Core headless" \
+      org.opencontainers.image.description="verged, verge-cli, and verge-tx on Ubuntu 24.04" \
+      org.opencontainers.image.source="https://github.com/vergecurrency/Docker-Verge-Daemon" \
+      org.opencontainers.image.version="${VERGE_VERSION}"
 
-RUN strip /coin/verge/src/verged
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates zlib1g && \
+    if ! getent group "${VERGE_GID}" >/dev/null; then \
+        groupadd --gid "${VERGE_GID}" verge; \
+    fi && \
+    if ! getent passwd "${VERGE_UID}" >/dev/null; then \
+        useradd --uid "${VERGE_UID}" --gid "${VERGE_GID}" \
+            --home-dir /coin/home --no-create-home verge; \
+    fi && \
+    install -d -o "${VERGE_UID}" -g "${VERGE_GID}" /coin/home
 
-RUN mkdir /coin/vergedaemon
+COPY --from=builder /opt/verge-bin/ /usr/local/bin/
+COPY --from=builder /opt/verge-libs/ /usr/local/lib/
 
-# Move final binary to standard location
-RUN mv /coin/verge/src/verged /coin/vergedaemon && \
-    rm -rf /coin/verge
+RUN ldconfig
 
-# Define runtime environment
-WORKDIR /coin
+ENV HOME=/coin/home
+WORKDIR /coin/home
+
 VOLUME ["/coin/home"]
-ENV HOME /coin/home
-
-# Expose Verge P2P and RPC ports
 EXPOSE 21102 20102
 
-# run daemon
-CMD ["/coin/vergedaemon/verged", "-printtoconsole"]
+USER ${VERGE_UID}:${VERGE_GID}
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
+    CMD ["verge-cli", "-datadir=/coin/home", "getblockchaininfo"]
+
+CMD ["verged", "-datadir=/coin/home", "-printtoconsole"]
