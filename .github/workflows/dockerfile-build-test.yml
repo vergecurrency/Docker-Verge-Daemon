@@ -79,6 +79,10 @@ jobs:
           docker run --rm -i --network none --entrypoint sh \
             local/verge:${VERGE_VERSION} -es < tests/headless-smoke.sh
 
+      - name: Test foreground startup with daemon=1 in config
+        timeout-minutes: 3
+        run: sh tests/foreground-smoke.sh local/verge:${VERGE_VERSION}
+
       - name: Push versioned and latest images
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         run: |

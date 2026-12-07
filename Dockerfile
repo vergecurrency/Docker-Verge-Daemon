@@ -102,4 +102,5 @@ USER ${VERGE_UID}:${VERGE_GID}
 HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
     CMD ["verge-cli", "-datadir=/coin/home", "getblockchaininfo"]
 
-CMD ["verged", "-datadir=/coin/home", "-printtoconsole"]
+# Keep Docker's main process alive even if a mounted config has daemon=1.
+CMD ["verged", "-daemon=0", "-datadir=/coin/home", "-printtoconsole"]

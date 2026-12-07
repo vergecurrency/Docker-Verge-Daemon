@@ -54,19 +54,16 @@ The Verge programs run inside Docker; they do not need to be installed on the ho
 mkdir -p "$HOME/.VERGE"
 ```
 
-rpcuser=username123
-rpcpassword=rpcpassword123
-# Be sure to NOT set daemon=1, if so, then the container will stop, then re-start, and repeat.
-daemon=0
-
-
 Optionally create `$HOME/.VERGE/VERGE.conf` for your node settings. For example, applications that need the full transaction index can use:
 
-```
+```ini
+daemon=0
 txindex=1
 ```
 
 `docker exec` clients use the daemon's local RPC cookie, so a username/password and a published RPC port are not needed for this terminal workflow.
+
+The image's default command explicitly passes `-daemon=0`. This keeps `verged` in the foreground even if an existing mounted `VERGE.conf` has `daemon=1`; the config file itself is not rewritten. `docker run -d` still runs the container in the background on the host.
 
 Pull the published image and start `verged` in the background:
 
@@ -161,7 +158,7 @@ Extra arguments placed after the image name replace the default command. Include
 docker run --rm -it \
   -v "$HOME/.VERGE:/coin/home" \
   vergecurrency/verge:27.1.0 \
-  verged -datadir=/coin/home -printtoconsole -debug=net
+  verged -daemon=0 -datadir=/coin/home -printtoconsole -debug=net
 ```
 
 ## Using `verge-cli`
@@ -308,7 +305,7 @@ docker run -d \
   -p 21104:21104 \
   -v "$HOME/.VERGE-testnet:/coin/home" \
   vergecurrency/verge:27.1.0 \
-  verged -datadir=/coin/home -testnet -printtoconsole
+  verged -daemon=0 -datadir=/coin/home -testnet -printtoconsole
 
 docker exec vergetestnet verge-cli -datadir=/coin/home -testnet getpqinfo
 docker exec vergetestnet verge-cli -datadir=/coin/home -testnet getposinfo
@@ -329,7 +326,7 @@ docker build \
   -t vergecurrency/verge:27.1.0 .
 ```
 
-The default command already enables console logging and uses `/coin/home` as the data directory. Do not set `daemon=1` in `VERGE.conf`; the container itself provides process supervision.
+The default command enables console logging, uses `/coin/home` as the data directory, and forces foreground mode with `-daemon=0`, overriding `daemon=1` in `VERGE.conf`. Keep `daemon=0` (or omit it) in Docker-specific configs. If you replace the image's default command, include `-daemon=0` yourself; the container needs a foreground process on every network.
 
 ## Ports and data
 
@@ -346,9 +343,12 @@ After building locally, run the same isolated regression-network check used by C
 ```sh
 docker run --rm -i --network none --entrypoint sh \
   vergecurrency/verge:27.1.0 -es < tests/headless-smoke.sh
+
+# Verify that the default mainnet command overrides daemon=1 in the config.
+sh tests/foreground-smoke.sh vergecurrency/verge:27.1.0
 ```
 
-The test uses a disposable wallet and data volume, checks daemon/CLI RPC access, ML-DSA-44 address creation, ML-KEM-768 messaging-key creation, wallet backup, and clean shutdown. It does not connect to mainnet or testnet, send funds, or validate live-network synchronization. The temporary container and its anonymous data volume are removed when the test exits.
+The RPC/PQ test uses regtest to check daemon/CLI RPC access, ML-DSA-44 address creation, ML-KEM-768 messaging-key creation, wallet backup, and clean shutdown. The foreground regression starts the image's actual default command against a fresh mainnet data volume containing `daemon=1`, checks that it stays running and answers RPC, then verifies clean shutdown. Both tests use disposable wallets, disable networking, and remove their containers and anonymous data volumes. They do not send funds or validate live-network synchronization.
 
 The GitHub workflow builds and tests pull requests. Successful builds on `master` publish `vergecurrency/verge:27.1.0` and `vergecurrency/verge:latest` to Docker Hub. Use the versioned tag to select this release explicitly.
 
