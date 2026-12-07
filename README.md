@@ -54,9 +54,15 @@ The Verge programs run inside Docker; they do not need to be installed on the ho
 mkdir -p "$HOME/.VERGE"
 ```
 
+rpcuser=username123
+rpcpassword=rpcpassword123
+# Be sure to NOT set daemon=1, if so, then the container will stop, then re-start, and repeat.
+daemon=0
+
+
 Optionally create `$HOME/.VERGE/VERGE.conf` for your node settings. For example, applications that need the full transaction index can use:
 
-```ini
+```
 txindex=1
 ```
 
