@@ -352,6 +352,10 @@ The RPC/PQ test uses regtest to check daemon/CLI RPC access, ML-DSA-44 address c
 
 The GitHub workflow builds and tests pull requests. Successful builds on `master` publish `vergecurrency/verge:27.1.0` and `vergecurrency/verge:latest` to Docker Hub. Use the versioned tag to select this release explicitly.
 
+Each workflow run resolves the Core release tag to its current source commit and passes that commit into the Docker build. If the upstream tag is updated without changing its version number, the changed commit invalidates the source checkout cache. The build verifies the checkout and records the commit in the image label `org.vergecurrency.core.revision`.
+
+To publish an updated release under the same version number, run **Build and test Docker image** from the Actions tab using **Run workflow** on `master` (or push a commit to `master`). After all tests pass, it replaces both the versioned tag and `latest`; no new GitHub release is needed. Users must pull the image again and recreate their container to receive the replacement. Pin an image digest if you need an immutable build.
+
 ## Support
 
 [Join the Verge Discord server](https://discord.gg/vergecurrency).

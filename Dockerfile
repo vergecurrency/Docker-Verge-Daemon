@@ -4,7 +4,6 @@ ARG UBUNTU_VERSION=24.04
 
 FROM ubuntu:${UBUNTU_VERSION} AS builder
 
-ARG VERGE_VERSION=v27.1.0
 ARG DEBIAN_FRONTEND=noninteractive
 
 WORKDIR /opt/verge
@@ -29,9 +28,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         patch \
         pkg-config \
         python3 \
-        zlib1g-dev && \
+        zlib1g-dev
+
+ARG VERGE_VERSION=v27.1.0
+ARG VERGE_REVISION
+
+# The resolved commit invalidates this layer when an upstream tag is moved.
+RUN set -eux; \
     git clone --branch "${VERGE_VERSION}" --depth 1 \
-        https://github.com/vergecurrency/verge.git .
+        https://github.com/vergecurrency/verge.git .; \
+    if [ -n "${VERGE_REVISION}" ]; then \
+        test "$(git rev-parse HEAD)" = "${VERGE_REVISION}"; \
+    fi
 
 RUN --mount=type=cache,target=/opt/verge/depends/sources,sharing=locked \
     make -C depends -j"$(nproc)" NO_QT=1
@@ -65,13 +73,15 @@ FROM ubuntu:${UBUNTU_VERSION} AS runtime
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG VERGE_VERSION=v27.1.0
+ARG VERGE_REVISION
 ARG VERGE_UID=1000
 ARG VERGE_GID=1000
 
 LABEL org.opencontainers.image.title="Verge Core headless" \
       org.opencontainers.image.description="verged, verge-cli, and verge-tx on Ubuntu 24.04" \
       org.opencontainers.image.source="https://github.com/vergecurrency/Docker-Verge-Daemon" \
-      org.opencontainers.image.version="${VERGE_VERSION}"
+      org.opencontainers.image.version="${VERGE_VERSION}" \
+      org.vergecurrency.core.revision="${VERGE_REVISION}"
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
