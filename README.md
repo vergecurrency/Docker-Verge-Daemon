@@ -4,15 +4,24 @@
 
 # Docker Verge Daemon
 
-This image builds the headless [Verge Core v27.1.0 (VergeQX)](https://github.com/vergecurrency/verge/releases/tag/v27.1.0) applications on Ubuntu 24.04:
+This image builds the headless [Verge Core v27.1.1 (VergeQX)](https://github.com/vergecurrency/verge/releases/tag/V27.1.1) applications on Ubuntu 24.04:
 
 - `verged`
 - `verge-cli`
 - `verge-tx`
 
-The wallet-enabled image includes the post-quantum payment, staking, and secure-messaging RPCs. It does not include `verge-qt` or Qt. The multi-stage build keeps compilers, source code, and build dependencies out of the runtime image.
+The wallet-enabled image includes the post-quantum payment, StealthPQ receiving-code, staking, and secure-messaging RPCs. It does not include `verge-qt` or Qt. The multi-stage build keeps compilers, source code, and build dependencies out of the runtime image.
 
-## Changes in v27.1.0
+## Changes in v27.1.1
+
+- StealthPQ introduces reusable receiving codes that derive a fresh PQ destination for each payment. Mainnet codes start with `vergespqmain` and are case-sensitive.
+- New headless wallet RPCs include `getnewstealthpqcode`, `getstealthpqcode`, `liststealthpqcodes`, and `sendtostealthpqaddress`.
+- Back up the complete wallet after each StealthPQ registration and before sharing the code. An older backup or recovery phrase does not recover newly generated scan material.
+- Encrypted wallets need an unlock after each startup to catch up StealthPQ scanning. They can then be relocked and continue receiving during that session; spending still requires an unlock.
+
+See [StealthPQ receiving codes](#stealthpq-receiving-codes) below for terminal usage and operational cautions. Mainnet activation heights are unchanged.
+
+## Features carried forward from v27.1.0
 
 - Post-quantum (PQ) receiving addresses and payments use ML-DSA-44. Mainnet PQ coin addresses start with `vergeqx1`.
 - PQ proof of stake uses bonded XVG with Schnorr and ML-DSA-44 authentication. Producers receive transaction fees, with no new staking subsidy.
@@ -30,20 +39,20 @@ Mainnet activation is based on block height, not the date the container is insta
 
 Upgrade before the activation heights. Installing the release does not automatically move existing coins into PQ addresses. Back up the complete wallet after creating PQ payment or messaging keys; an older backup or HD seed alone does not recover subsequently generated PQ keys.
 
-See the tagged upstream [operator overview](https://github.com/vergecurrency/verge/blob/v27.1.0/README.md), [RPC reference](https://github.com/vergecurrency/verge/blob/v27.1.0/RPC.md), and [consensus specification](https://github.com/vergecurrency/verge/blob/v27.1.0/doc/PQPoS-Consensus.md) for the complete changes.
+See the tagged upstream [operator overview](https://github.com/vergecurrency/verge/blob/V27.1.1/README.md), [RPC reference](https://github.com/vergecurrency/verge/blob/V27.1.1/RPC.md), and [consensus specification](https://github.com/vergecurrency/verge/blob/V27.1.1/doc/PQPoS-Consensus.md) for the complete changes.
 
 ## Build
 
 ```sh
 git clone https://github.com/vergecurrency/Docker-Verge-Daemon.git
 cd Docker-Verge-Daemon
-docker build -t vergecurrency/verge:27.1.0 .
+docker build -t vergecurrency/verge:27.1.1 .
 ```
 
 To select a source release explicitly, replace both version tags together:
 
 ```sh
-docker build --build-arg VERGE_VERSION=v27.1.0 -t vergecurrency/verge:27.1.0 .
+docker build --build-arg VERGE_VERSION=V27.1.1 -t vergecurrency/verge:27.1.1 .
 ```
 
 ## Quick start
@@ -68,14 +77,14 @@ The image's default command explicitly passes `-daemon=0`. This keeps `verged` i
 Pull the published image and start `verged` in the background:
 
 ```sh
-docker pull vergecurrency/verge:27.1.0
+docker pull vergecurrency/verge:27.1.1
 
 docker run -d \
   --name vergedaemon \
   --restart unless-stopped \
   -p 21102:21102 \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:27.1.0
+  vergecurrency/verge:27.1.1
 ```
 
 Follow startup and synchronization progress:
@@ -98,8 +107,8 @@ Keep your existing data mount and `VERGE.conf`. With the old daemon still runnin
 
 ```sh
 docker exec vergedaemon verge-cli -datadir=/coin/home \
-  backupwallet /coin/home/wallet-before-v27.1.0.dat
-docker cp vergedaemon:/coin/home/wallet-before-v27.1.0.dat ./wallet-before-v27.1.0.dat
+  backupwallet /coin/home/wallet-before-v27.1.1.dat
+docker cp vergedaemon:/coin/home/wallet-before-v27.1.1.dat ./wallet-before-v27.1.1.dat
 ```
 
 For multiple loaded wallets, add `-rpcwallet=<wallet-name>` and back up each wallet separately. A node started with `-disablewallet` does not need the wallet backup step. Preserve staking state in the data directory and do not run duplicate active copies of the same staking credentials.
@@ -107,7 +116,7 @@ For multiple loaded wallets, add `-rpcwallet=<wallet-name>` and back up each wal
 Pull the replacement image, stop the old container cleanly, and remove only the container:
 
 ```sh
-docker pull vergecurrency/verge:27.1.0
+docker pull vergecurrency/verge:27.1.1
 docker stop --time 120 vergedaemon
 docker rm vergedaemon
 ```
@@ -120,7 +129,7 @@ docker exec vergedaemon verge-cli -datadir=/coin/home getblockchaininfo
 docker exec vergedaemon verge-cli -datadir=/coin/home getpqinfo
 ```
 
-The source release is tagged `v27.1.0` and the Docker Hub image `27.1.0`; the programs display the shortened version `v27.1`.
+The source release uses the case-sensitive tag `V27.1.1`; the Docker Hub image tag is `27.1.1`.
 
 ## Using `verged`
 
@@ -149,7 +158,7 @@ docker run --rm -it \
   --name vergedaemon \
   -p 21102:21102 \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:27.1.0
+  vergecurrency/verge:27.1.1
 ```
 
 Extra arguments placed after the image name replace the default command. Include the standard daemon arguments when doing this:
@@ -157,7 +166,7 @@ Extra arguments placed after the image name replace the default command. Include
 ```sh
 docker run --rm -it \
   -v "$HOME/.VERGE:/coin/home" \
-  vergecurrency/verge:27.1.0 \
+  vergecurrency/verge:27.1.1 \
   verged -daemon=0 -datadir=/coin/home -printtoconsole -debug=net
 ```
 
@@ -210,10 +219,10 @@ verge-cli getblockchaininfo
 `verge-tx` creates and inspects raw transactions. It does not need the daemon to be running for operations that only use arguments supplied on the command line:
 
 ```sh
-docker run --rm vergecurrency/verge:27.1.0 verge-tx -help
-docker run --rm vergecurrency/verge:27.1.0 verge-tx -create
-docker run --rm vergecurrency/verge:27.1.0 verge-tx -json '<raw-transaction-hex>'
-docker run --rm vergecurrency/verge:27.1.0 verge-tx -txid '<raw-transaction-hex>'
+docker run --rm vergecurrency/verge:27.1.1 verge-tx -help
+docker run --rm vergecurrency/verge:27.1.1 verge-tx -create
+docker run --rm vergecurrency/verge:27.1.1 verge-tx -json '<raw-transaction-hex>'
+docker run --rm vergecurrency/verge:27.1.1 verge-tx -txid '<raw-transaction-hex>'
 ```
 
 Options such as `-json` and `-txid` precede the transaction hex. For transactions intended for broadcast across the PoS transition, use the synchronized daemon's transaction RPCs so the active network's replay-protected format and signing rules are applied. Unconfirmed legacy transactions may need to be recreated and re-signed after activation; see the upstream RPC reference.
@@ -239,6 +248,26 @@ docker exec vergedaemon verge-cli -datadir=/coin/home \
 ```
 
 Use a fresh backup filename for each backup you intend to retain, and keep a copy outside the node's data directory. Encrypted wallets must be unlocked to generate PQ keys. Receiving to a new PQ address does not convert coins still held at legacy addresses; moving them requires an on-chain transaction and fees.
+
+## StealthPQ receiving codes
+
+StealthPQ lets a sender pay a reusable receiving code while creating a fresh PQ destination for each payment. Mainnet codes start with `vergespqmain`; copy the complete code exactly, preserving case. This is not complete anonymity: amounts, destinations, announcements, registration inputs, and later spends remain public.
+
+With `verged` already running, inspect the registration and sending commands and your wallet's scan status:
+
+```sh
+docker exec vergedaemon verge-cli -datadir=/coin/home help getnewstealthpqcode
+docker exec vergedaemon verge-cli -datadir=/coin/home help getstealthpqcode
+docker exec vergedaemon verge-cli -datadir=/coin/home liststealthpqcodes
+docker exec vergedaemon verge-cli -datadir=/coin/home help sendtostealthpqaddress
+docker exec vergedaemon verge-cli -datadir=/coin/home getwalletinfo
+```
+
+Follow the RPC help to register a code; registration is an on-chain operation requiring active PQ rules, funds, and fees. Wait until the code is ready, then create a new complete wallet backup before sharing it. Keep the backup outside the node's data directory. Repeat the backup after every registration; a recovery phrase or older backup does not include the new scan material.
+
+After each daemon startup, unlock an encrypted wallet once so StealthPQ scanning can catch up. You can then relock it and continue receiving for that session; spending requires an unlock. Check `getwalletinfo.stealthpq_scan_status` separately from blockchain synchronization and payment confirmations.
+
+Senders need the recipient's registration block available on disk, which matters for pruned nodes. Consult the tagged upstream RPC reference before sending; a receiving code is distinct from an ordinary `vergeqx1...` payment address.
 
 ## Headless staking
 
@@ -304,7 +333,7 @@ docker run -d \
   --health-cmd='verge-cli -datadir=/coin/home -testnet getblockchaininfo' \
   -p 21104:21104 \
   -v "$HOME/.VERGE-testnet:/coin/home" \
-  vergecurrency/verge:27.1.0 \
+  vergecurrency/verge:27.1.1 \
   verged -daemon=0 -datadir=/coin/home -testnet -printtoconsole
 
 docker exec vergetestnet verge-cli -datadir=/coin/home -testnet getpqinfo
@@ -323,7 +352,7 @@ The container runs as UID/GID `1000` by default, so a bind-mounted data director
 docker build \
   --build-arg VERGE_UID="$(id -u)" \
   --build-arg VERGE_GID="$(id -g)" \
-  -t vergecurrency/verge:27.1.0 .
+  -t vergecurrency/verge:27.1.1 .
 ```
 
 The default command enables console logging, uses `/coin/home` as the data directory, and forces foreground mode with `-daemon=0`, overriding `daemon=1` in `VERGE.conf`. Keep `daemon=0` (or omit it) in Docker-specific configs. If you replace the image's default command, include `-daemon=0` yourself; the container needs a foreground process on every network.
@@ -334,7 +363,7 @@ The default command enables console logging, uses `/coin/home` as the data direc
 - `20102`: RPC port
 - `/coin/home`: persistent Verge data and configuration
 
-The Quick start publishes P2P only. RPC remains private inside the container for `docker exec` clients. External RPC clients need explicit `rpcbind`, `rpcallowip`, and authentication configuration; publishing port 20102 alone does not configure RPC access. See the upstream [RPC authentication guide](https://github.com/vergecurrency/verge/blob/v27.1.0/share/rpcauth/README.md).
+The Quick start publishes P2P only. RPC remains private inside the container for `docker exec` clients. External RPC clients need explicit `rpcbind`, `rpcallowip`, and authentication configuration; publishing port 20102 alone does not configure RPC access. See the upstream [RPC authentication guide](https://github.com/vergecurrency/verge/blob/V27.1.1/share/rpcauth/README.md).
 
 ## Local validation and image publishing
 
@@ -342,15 +371,15 @@ After building locally, run the same isolated regression-network check used by C
 
 ```sh
 docker run --rm -i --network none --entrypoint sh \
-  vergecurrency/verge:27.1.0 -es < tests/headless-smoke.sh
+  vergecurrency/verge:27.1.1 -es < tests/headless-smoke.sh
 
 # Verify that the default mainnet command overrides daemon=1 in the config.
-sh tests/foreground-smoke.sh vergecurrency/verge:27.1.0
+sh tests/foreground-smoke.sh vergecurrency/verge:27.1.1
 ```
 
 The RPC/PQ test uses regtest to check daemon/CLI RPC access, ML-DSA-44 address creation, ML-KEM-768 messaging-key creation, wallet backup, and clean shutdown. The foreground regression starts the image's actual default command against a fresh mainnet data volume containing `daemon=1`, checks that it stays running and answers RPC, then verifies clean shutdown. Both tests use disposable wallets, disable networking, and remove their containers and anonymous data volumes. They do not send funds or validate live-network synchronization.
 
-The GitHub workflow builds and tests pull requests. Successful builds on `master` publish `vergecurrency/verge:27.1.0` and `vergecurrency/verge:latest` to Docker Hub. Use the versioned tag to select this release explicitly.
+The GitHub workflow builds and tests pull requests. Successful builds on `master` publish `vergecurrency/verge:27.1.1` and `vergecurrency/verge:latest` to Docker Hub. Use the versioned tag to select this release explicitly.
 
 Each workflow run resolves the Core release tag to its current source commit and passes that commit into the Docker build. If the upstream tag is updated without changing its version number, the changed commit invalidates the source checkout cache. The build verifies the checkout and records the commit in the image label `org.vergecurrency.core.revision`.
 

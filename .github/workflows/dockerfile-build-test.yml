@@ -15,7 +15,7 @@ permissions:
 
 env:
   IMAGE_NAME: vergecurrency/verge
-  VERGE_VERSION: v27.1.0
+  VERGE_VERSION: V27.1.1
 
 jobs:
   docker:
@@ -105,7 +105,7 @@ jobs:
       - name: Push versioned and latest images
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         run: |
-          docker tag local/verge:${VERGE_VERSION} ${IMAGE_NAME}:${VERGE_VERSION#v}
+          docker tag local/verge:${VERGE_VERSION} ${IMAGE_NAME}:${VERGE_VERSION#[vV]}
           docker tag local/verge:${VERGE_VERSION} ${IMAGE_NAME}:latest
-          docker push ${IMAGE_NAME}:${VERGE_VERSION#v}
+          docker push ${IMAGE_NAME}:${VERGE_VERSION#[vV]}
           docker push ${IMAGE_NAME}:latest

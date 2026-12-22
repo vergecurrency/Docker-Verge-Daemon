@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         python3 \
         zlib1g-dev
 
-ARG VERGE_VERSION=v27.1.0
+ARG VERGE_VERSION=V27.1.1
 ARG VERGE_REVISION
 
 # The resolved commit invalidates this layer when an upstream tag is moved.
@@ -72,7 +72,7 @@ RUN set -eux; \
 FROM ubuntu:${UBUNTU_VERSION} AS runtime
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG VERGE_VERSION=v27.1.0
+ARG VERGE_VERSION=V27.1.1
 ARG VERGE_REVISION
 ARG VERGE_UID=1000
 ARG VERGE_GID=1000
