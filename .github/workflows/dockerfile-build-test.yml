@@ -15,7 +15,7 @@ permissions:
 
 env:
   IMAGE_NAME: vergecurrency/verge
-  VERGE_VERSION: V27.1.1
+  VERGE_VERSION: v27.2
 
 jobs:
   docker:
