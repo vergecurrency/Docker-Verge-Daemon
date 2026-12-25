@@ -109,3 +109,13 @@ jobs:
           docker tag local/verge:${VERGE_VERSION} ${IMAGE_NAME}:latest
           docker push ${IMAGE_NAME}:${VERGE_VERSION#[vV]}
           docker push ${IMAGE_NAME}:latest
+
+      - name: Sync README to Docker Hub
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          repository: ${{ env.IMAGE_NAME }}
+          readme-filepath: ./README.md
+          # Set separate credentials if the publishing account cannot edit the Overview.
+          username: ${{ secrets.DOCKERHUB_DESCRIPTION_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN || secrets.DOCKERHUB_TOKEN }}
